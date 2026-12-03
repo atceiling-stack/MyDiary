@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小日子手札 ✨ 清新雲端日記本</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Zen Maru Gothic 營造清新圓潤感 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            display: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFBEB',
+            mint: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+            },
+            sunny: {
+              100: '#FEF3C7',
+              400: '#FBBF24',
+              500: '#F59E0B',
+            },
+            coral: {
+              100: '#FFE4E6',
+              400: '#FB7185',
+              500: '#F43F5E',
+            },
+            sky: {
+              100: '#E0F2FE',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 自訂捲軸與微動畫 */
+    body {
+      background-color: #FFFBEB;
+      background-image: radial-gradient(#FDE68A 1px, transparent 1px), radial-gradient(#A7F3D0 1px, #FFFBEB 1px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .calendar-cell {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .calendar-cell:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 隱藏橫向捲軸但保留功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-700 min-h-screen flex flex-col selection:bg-mint-200 selection:text-mint-900 pb-20 md:pb-8">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 glass-card shadow-sm border-b border-amber-100/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-mint-400 to-teal-500 text-white flex items-center justify-center shadow-md shadow-mint-500/20 text-xl">
+          🌱
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg sm:text-xl text-slate-800 tracking-wide flex items-center gap-1.5">
+            小日子手札
+            <span id="modeBadge" class="text-[11px] font-sans font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200">
+              預覽模式
+            </span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">記錄每一個閃閃發光的日常瞬間</p>
+        </div>
+      </div>
+
+      <!-- 中間視圖切換器 (桌機版) -->
+      <div class="hidden md:flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/60">
+        <button id="desktopTabCalendar" onclick="switchView('calendar')" class="view-tab-btn px-4 py-1.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-white text-mint-600 shadow-sm">
+          <i class="fa-regular fa-calendar-days"></i> 月曆檢視
+        </button>
+        <button id="desktopTabList" onclick="switchView('list')" class="view-tab-btn px-4 py-1.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-500 hover:text-slate-700">
+          <i class="fa-solid fa-list-ul"></i> 日記清單
+        </button>
+      </div>
+
+      <!-- 右側操作區 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Firebase 設定說明按鈕 -->
+        <button onclick="openSetupModal()" title="Firebase 設定說明" class="p-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-600 border border-sky-200/70 transition-all flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+          <i class="fa-solid fa-gear"></i>
+          <span class="hidden lg:inline">Firebase 設定</span>
+        </button>
+
+        <!-- 登入 / 使用者資訊區 -->
+        <div id="authContainer">
+          <button id="loginBtn" onclick="handleGoogleLogin()" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm transition-all flex items-center gap-2 text-xs sm:text-sm font-bold">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4" onerror="this.style.display='none'">
+            <span>Google 登入</span>
+          </button>
+        </div>
+
+        <!-- 桌機版寫日記主按鈕 -->
+        <button onclick="openEditorModal()" class="hidden md:flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-mint-500 to-emerald-500 hover:from-mint-600 hover:to-emerald-600 text-white font-bold text-sm shadow-md shadow-mint-500/25 transition-all active:scale-95">
+          <i class="fa-solid fa-pen-nib"></i>
+          <span>寫日記</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 狀態提示橫幅（預覽模式提示） -->
+  <div id="demoBanner" class="max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4">
+    <div class="rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 border border-amber-200/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm">
+      <div class="flex items-center gap-2 text-amber-800">
+        <span class="text-base">💡</span>
+        <span>目前為<strong>本地預覽展示模式</strong>（資料暫存於瀏覽器記憶體中）。填入您的 Firebase Config 並登入即可開啟雲端同步！</span>
+      </div>
+      <button onclick="openSetupModal()" class="text-mint-700 font-bold underline hover:text-mint-800 whitespace-nowrap">
+        查看設定教學 →
+      </button>
+    </div>
+  </div>
+
+  <!-- 主內容區塊 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ==================== 1. 月曆視圖 (Calendar View) ==================== -->
+    <section id="calendarView" class="space-y-4 animate-pop">
+      <!-- 月曆控制列 & 統計膠囊 -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center justify-between sm:justify-start gap-3">
+          <button onclick="changeMonth(-1)" aria-label="上個月" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-mint-100 hover:text-mint-700 flex items-center justify-center transition-colors">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <h2 id="currentMonthLabel" class="font-display font-bold text-xl sm:text-2xl text-slate-800 min-w-[140px] text-center">
+            2026年 12月
+          </h2>
+          <button onclick="changeMonth(1)" aria-label="下個月" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-mint-100 hover:text-mint-700 flex items-center justify-center transition-colors">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button onclick="goToToday()" class="ml-1 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs sm:text-sm transition-colors">
+            今天
+          </button>
+        </div>
+
+        <!-- 心情圖例與本月統計 -->
+        <div class="flex items-center justify-between sm:justify-end gap-3 flex-wrap">
+          <div id="monthStatsBadge" class="px-3.5 py-1.5 rounded-2xl bg-mint-50 text-mint-700 border border-mint-200 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+            <span>📔</span>
+            <span>本月已記錄 <strong id="monthDiaryCount" class="text-base">0</strong> 篇</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 月曆主體卡片 -->
+      <div class="glass-card rounded-3xl p-3 sm:p-6 shadow-md">
+        <!-- 星期標題 -->
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center">
+          <div class="text-xs sm:text-sm font-bold text-coral-500 py-1">日</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 py-1">一</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 py-1">二</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 py-1">三</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 py-1">四</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 py-1">五</div>
+          <div class="text-xs sm:text-sm font-bold text-sky-500 py-1">六</div>
+        </div>
+
+        <!-- 日期網格 -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+          <!-- 由 JS 動態生成日期格 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 清單視圖 (List View) ==================== -->
+    <section id="listView" class="hidden space-y-4 animate-pop">
+      <!-- 搜尋與心情篩選工具列 -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <!-- 關鍵字搜尋框 -->
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input
+              type="text"
+              id="searchInput"
+              oninput="renderListView()"
+              placeholder="搜尋日記標題或內容關鍵字..."
+              class="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-mint-400 focus:ring-4 focus:ring-mint-100 outline-none text-sm transition-all"
+            />
+          </div>
+          <!-- 清除篩選按鈕 -->
+          <button onclick="resetFilters()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm transition-colors whitespace-nowrap">
+            重置篩選
+          </button>
+        </div>
+
+        <!-- 心情標籤橫向篩選膠囊 -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="moodFilterBar">
+          <!-- 由 JS 動態生成心情篩選按鈕 -->
+        </div>
+      </div>
+
+      <!-- 日記清單網格 -->
+      <div id="diaryListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- 由 JS 動態生成日記卡片 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 手機版底部浮動導覽列 -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-card border-t border-slate-200/80 px-4 py-2 flex items-center justify-around shadow-lg">
+    <button id="mobileTabCalendar" onclick="switchView('calendar')" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-mint-600 font-bold text-xs">
+      <i class="fa-regular fa-calendar-days text-lg"></i>
+      <span>月曆</span>
+    </button>
+
+    <!-- 中央突出「寫日記」按鈕 -->
+    <button onclick="openEditorModal()" class="-mt-7 w-14 h-14 rounded-full bg-gradient-to-br from-mint-400 to-emerald-500 text-white shadow-lg shadow-mint-500/35 flex items-center justify-center text-xl active:scale-90 transition-transform border-4 border-white">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <button id="mobileTabList" onclick="switchView('list')" class="flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-slate-400 font-bold text-xs">
+      <i class="fa-solid fa-list-ul text-lg"></i>
+      <span>清單</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 彈窗 A：日記檢視器 (Day / Detail Viewer Modal) ==================== -->
+  <div id="viewerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden animate-pop">
+      <!-- 頂部色帶與日期 -->
+      <div id="viewerHeaderBg" class="px-6 py-5 bg-mint-50 border-b border-mint-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span id="viewerMoodEmoji" class="text-4xl bg-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm">😄</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="viewerDate" class="font-display font-bold text-lg text-slate-800">2026-12-03</span>
+              <span id="viewerWeekday" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80 text-slate-600">週四</span>
+            </div>
+            <span id="viewerMoodLabel" class="inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-mint-200 text-mint-800">開心</span>
+          </div>
+        </div>
+        <button onclick="closeViewerModal()" class="w-9 h-9 rounded-full bg-white/80 hover:bg-white text-slate-500 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 內容區域 -->
+      <div class="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+        <h3 id="viewerTitle" class="font-display font-bold text-xl text-slate-800 leading-snug">日記標題</h3>
+        <div id="viewerContent" class="text-slate-600 text-sm sm:text-base leading-relaxed whitespace-pre-line bg-slate-50/70 p-4 rounded-2xl border border-slate-100">
+          日記內文...
+        </div>
+      </div>
+
+      <!-- 底部操作按鈕 -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+        <button id="viewerDeleteBtn" class="px-4 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm flex items-center gap-1.5 transition-colors">
+          <i class="fa-regular fa-trash-can"></i> 刪除
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeViewerModal()" class="px-4 py-2 rounded-2xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold text-sm transition-colors">
+            關閉
+          </button>
+          <button id="viewerEditBtn" class="px-5 py-2 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm transition-colors">
+            <i class="fa-regular fa-pen-to-square"></i> 編輯日記
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 B：新增 / 編輯日記表單 (Editor Modal) ==================== -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden animate-pop">
+      <div class="px-6 py-4 bg-gradient-to-r from-mint-50 to-amber-50 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="editorModalTitle" class="font-display font-bold text-lg text-slate-800 flex items-center gap-2">
+          <span>✍️</span> 寫下今天的故事
+        </h3>
+        <button onclick="closeEditorModal()" class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="diaryForm" onsubmit="handleSaveDiary(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="editDiaryId" value="" />
+
+        <!-- 日期選擇 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">📅 日記日期</label>
+          <input
+            type="date"
+            id="diaryDateInput"
+            required
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-mint-400 focus:ring-4 focus:ring-mint-100 outline-none text-sm font-medium"
+          />
+        </div>
+
+        <!-- 心情選擇器 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">🎨 今天的心情是？</label>
+          <div id="moodSelectorGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <!-- 由 JS 動態生成心情按鈕 -->
+          </div>
+          <input type="hidden" id="selectedMoodInput" value="happy" />
+        </div>
+
+        <!-- 標題 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">✨ 日記標題</label>
+          <input
+            type="text"
+            id="diaryTitleInput"
+            required
+            maxlength="50"
+            placeholder="給今天一個可愛的小標題吧..."
+            class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-mint-400 focus:ring-4 focus:ring-mint-100 outline-none text-sm font-medium"
+          />
+        </div>
+
+        <!-- 內文 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">📝 發生了什麼事？</label>
+          <textarea
+            id="diaryContentInput"
+            required
+            rows="5"
+            placeholder="寫下今天的心情、小確幸或任何想記住的事..."
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-mint-400 focus:ring-4 focus:ring-mint-100 outline-none text-sm leading-relaxed resize-none"
+          ></textarea>
+        </div>
+
+        <!-- 送出按鈕 -->
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeEditorModal()" class="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm transition-colors">
+            取消
+          </button>
+          <button type="submit" id="saveDiaryBtn" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-mint-500 to-emerald-500 hover:from-mint-600 hover:to-emerald-600 text-white font-bold text-sm shadow-md shadow-mint-500/25 transition-all active:scale-95 flex items-center gap-2">
+            <i class="fa-solid fa-check"></i> 儲存日記
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 C：刪除確認自訂對話框 ==================== -->
+  <div id="confirmDeleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4 animate-pop">
+      <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center mx-auto text-2xl">
+        🗑️
+      </div>
+      <div>
+        <h3 class="font-display font-bold text-lg text-slate-800">確定要刪除這篇日記嗎？</h3>
+        <p class="text-sm text-slate-500 mt-1">刪除後將無法復原這段美好的回憶喔！</p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-2">
+        <button onclick="closeConfirmDelete()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm transition-colors">
+          先不要
+        </button>
+        <button id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow-md shadow-rose-500/25 transition-colors">
+          確定刪除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 D：Firebase 設定說明彈窗 ==================== -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden animate-pop flex flex-col max-h-[88vh]">
+      <div class="px-6 py-4 bg-sky-50 border-b border-sky-100 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-slate-800 flex items-center gap-2">
+          <span>🔥</span> Firebase 免費雲端資料庫設定指南
+        </h3>
+        <button onclick="closeSetupModal()" class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-sm text-slate-600 leading-relaxed">
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800">
+          <strong>為什麼要設定 Firebase？</strong><br>
+          設定完成後，您部署在 GitHub Pages 的日記網頁就能透過 <strong>Google 帳號登入</strong>，將日記安全儲存在 Google Cloud Firestore 免費額度中，手機與電腦都能即時同步！
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-bold text-slate-800 text-base flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-mint-500 text-white text-xs flex items-center justify-center">1</span>
+            建立 Firebase 專案與網頁應用程式
+          </h4>
+          <ul class="list-disc pl-6 space-y-1">
+            <li>前往 <a href="https://console.firebase.google.com/" target="_blank" class="text-sky-600 underline font-medium">Firebase Console</a> 新增一個免費專案。</li>
+            <li>在專案總覽點擊 <strong>「網頁 (&lt;/&gt;)」</strong> 圖示註冊應用程式，複製畫面提供的 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600">firebaseConfig</code> 物件。</li>
+            <li>打開本 HTML 檔案原始碼，搜尋 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-pink-600">REPLACE_WITH_YOUR_FIREBASE_CONFIG</code> 並貼上覆蓋。</li>
+          </ul>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-bold text-slate-800 text-base flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-mint-500 text-white text-xs flex items-center justify-center">2</span>
+            啟用 Google 登入 & 授權 GitHub 網域
+          </h4>
+          <ul class="list-disc pl-6 space-y-1">
+            <li>在左側選單進入 <strong>建構 → Authentication → Sign-in method</strong>，啟用 <strong>Google</strong> 登入提供者。</li>
+            <li>切換到 <strong>Settings → 授權網域</strong>，將您的 GitHub Pages 網域（例如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">username.github.io</code>）加入清單中。</li>
+          </ul>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-bold text-slate-800 text-base flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-mint-500 text-white text-xs flex items-center justify-center">3</span>
+            建立 Firestore 資料庫與安全規則
+          </h4>
+          <p>進入 <strong>建構 → Firestore Database</strong> 建立資料庫，並在「規則 (Rules)」分頁貼上以下規則，確保只有本人能讀寫自己的日記：</p>
+          <div class="relative">
+            <pre id="firestoreRulesCode" class="bg-slate-800 text-emerald-300 p-4 rounded-2xl text-xs overflow-x-auto font-mono">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/diaries/{diaryId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}</pre>
+            <button onclick="copyFirestoreRules()" class="absolute top-2.5 right-2.5 px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition-colors">
+              複製規則
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button onclick="closeSetupModal()" class="px-6 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm transition-colors">
+          我瞭解了！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息提示容器 -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JavaScript & Firebase Modular SDK (v10+) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+	// Import the functions you need from the SDKs you need
+	import { initializeApp } from "firebase/app";
+	import { getAnalytics } from "firebase/analytics";
+
+    // =========================================================================
+    // 🔧 [使用者設定區] 請將下方 firebaseConfig 替換為您自己 Firebase 專案的設定碼
+    // =========================================================================
+	const firebaseConfig = {
+	  apiKey: "AIzaSyBocFxPzjLDiKmli11ClMzZjKBfjb_w8_4",
+	  authDomain: "mydiary-cbd30.firebaseapp.com",
+	  projectId: "mydiary-cbd30",
+	  storageBucket: "mydiary-cbd30.firebasestorage.app",
+	  messagingSenderId: "1041978220873",
+	  appId: "1:1041978220873:web:fb17e067936fee8a5cba98",
+	  measurementId: "G-5BGZPXPFKB"
+	};
+
+
+    // 判斷是否已填入有效的 Firebase Config
+    const isFirebaseConfigured =
+      firebaseConfig.apiKey &&
+      firebaseConfig.apiKey !== "REPLACE_WITH_YOUR_FIREBASE_CONFIG";
+
+	// Initialize Firebase
+	const app = initializeApp(firebaseConfig);
+	const analytics = getAnalytics(app);
+
+    // =========================================================================
+    // 🎨 心情標籤定義（色彩、Emoji、名稱）
+    // =========================================================================
+    const MOODS = {
+      happy: {
+        id: 'happy',
+        label: '開心',
+        emoji: '😄',
+        bgClass: 'bg-amber-100',
+        textClass: 'text-amber-800',
+        borderClass: 'border-amber-300',
+        dotClass: 'bg-amber-400',
+        cardBg: 'bg-amber-50/70'
+      },
+      calm: {
+        id: 'calm',
+        label: '平靜',
+        emoji: '😌',
+        bgClass: 'bg-emerald-100',
+        textClass: 'text-emerald-800',
+        borderClass: 'border-emerald-300',
+        dotClass: 'bg-emerald-400',
+        cardBg: 'bg-emerald-50/70'
+      },
+      fulfilled: {
+        id: 'fulfilled',
+        label: '充實',
+        emoji: '✨',
+        bgClass: 'bg-sky-100',
+        textClass: 'text-sky-800',
+        borderClass: 'border-sky-300',
+        dotClass: 'bg-sky-400',
+        cardBg: 'bg-sky-50/70'
+      },
+      blessed: {
+        id: 'blessed',
+        label: '小確幸',
+        emoji: '🌸',
+        bgClass: 'bg-pink-100',
+        textClass: 'text-pink-800',
+        borderClass: 'border-pink-300',
+        dotClass: 'bg-pink-400',
+        cardBg: 'bg-pink-50/70'
+      },
+      tired: {
+        id: 'tired',
+        label: '疲憊',
+        emoji: '😴',
+        bgClass: 'bg-purple-100',
+        textClass: 'text-purple-800',
+        borderClass: 'border-purple-300',
+        dotClass: 'bg-purple-400',
+        cardBg: 'bg-purple-50/70'
+      },
+      sad: {
+        id: 'sad',
+        label: '難過',
+        emoji: '😢',
+        bgClass: 'bg-indigo-100',
+        textClass: 'text-indigo-800',
+        borderClass: 'border-indigo-300',
+        dotClass: 'bg-indigo-400',
+        cardBg: 'bg-indigo-50/70'
+      }
+    };
+
+    // =========================================================================
+    // 📦 應用程式全域狀態
+    // =========================================================================
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+
+    let currentView = 'calendar'; // 'calendar' | 'list'
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth(); // 0 - 11
+    let selectedMoodFilter = 'all';
+    let diaries = []; // 所有日記資料陣列
+
+    // 格式化日期為 YYYY-MM-DD (本地時區)
+    function formatDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // 取得星期幾中文
+    function getWeekdayStr(dateStr) {
+      const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return days[date.getDay()];
+    }
+
+    // 生成預覽模式下的溫馨範例日記
+    function createDemoDiaries() {
+      const today = new Date();
+      const y = today.getFullYear();
+      const m = today.getMonth();
+      const d = today.getDate();
+
+      const makeDate = (offsetDays) => {
+        const dt = new Date(y, m, d + offsetDays);
+        return formatDateStr(dt);
+      };
+
+      return [
+        {
+          id: 'demo-1',
+          date: makeDate(0),
+          mood: 'blessed',
+          title: '午後陽光與一杯好喝的燕麥拿鐵',
+          content: '今天下午忙裡偷閒，去巷口新開的咖啡廳點了一杯熱燕麥拿鐵。陽光剛好灑在窗邊的木桌上，微風吹過超舒服！決定把這份小確幸記錄下來，提醒自己生活處處有驚喜。'
+        },
+        {
+          id: 'demo-2',
+          date: makeDate(-2),
+          mood: 'fulfilled',
+          title: '完成了本週的閱讀與運動目標！',
+          content: '下班後去河濱公園慢跑了 4 公里，流完汗整個人神清氣爽！回家後還把買了很久的書讀完兩個章節，感覺自己又進步了一點點 ✨'
+        },
+        {
+          id: 'demo-3',
+          date: makeDate(-5),
+          mood: 'happy',
+          title: '和好久不見的朋友聚餐大笑',
+          content: '約了大學同學一起吃泰式料理，從近況聊到以前宿舍的趣事，笑到肚子痛！有這群好朋友在身邊真的很幸福 😄'
+        },
+        {
+          id: 'demo-4',
+          date: makeDate(-9),
+          mood: 'calm',
+          title: '雨天的居家整理與香氛時光',
+          content: '外面下著綿綿細雨，剛好趁著週末把書桌重新斷捨離了一番。點上雪松精油蠟燭，聽著輕音樂泡杯花草茶，內心感到無比平靜。'
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 🔥 Firebase 初始化與驗證監聽
+    // =========================================================================
+    function initApp() {
+      renderMoodSelector();
+      renderMoodFilterBar();
+
+      if (isFirebaseConfigured) {
+        try {
+          app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateAuthUI();
+
+            if (user) {
+              // 切換為雲端即時同步模式
+              document.getElementById('modeBadge').textContent = '☁️ 雲端同步中';
+              document.getElementById('modeBadge').className = 'text-[11px] font-sans font-semibold px-2 py-0.5 rounded-full bg-mint-100 text-mint-700 border border-mint-200';
+              document.getElementById('demoBanner').classList.add('hidden');
+              subscribeUserDiaries(user.uid);
+            } else {
+              // 已設定 Firebase 但尚未登入：顯示提示並載入本地展示資料
+              if (unsubscribeSnapshot) unsubscribeSnapshot();
+              document.getElementById('modeBadge').textContent = '未登入 (預覽)';
+              document.getElementById('modeBadge').className = 'text-[11px] font-sans font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200';
+              document.getElementById('demoBanner').classList.remove('hidden');
+              document.getElementById('demoBanner').querySelector('span:nth-child(2)').innerHTML =
+                'Firebase 已連線！點擊右上角 <strong>Google 登入</strong> 即可存取您的專屬雲端日記本。';
+              diaries = createDemoDiaries();
+              refreshAllViews();
+            }
+          });
+        } catch (err) {
+          console.error('Firebase 初始化失敗:', err);
+          showToast('Firebase 設定碼有誤，已切換為預覽模式', 'error');
+          loadDemoMode();
+        }
+      } else {
+        loadDemoMode();
+      }
+    }
+
+    function loadDemoMode() {
+      diaries = createDemoDiaries();
+      refreshAllViews();
+    }
+
+    // 訂閱使用者 Firestore 日記集合 (users/{uid}/diaries)
+    function subscribeUserDiaries(uid) {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+      const diariesRef = collection(db, 'users', uid, 'diaries');
+      unsubscribeSnapshot = onSnapshot(
+        diariesRef,
+        (snapshot) => {
+          diaries = snapshot.docs.map((docSnap) => ({
+            id: docSnap.id,
+            ...docSnap.data()
+          }));
+          refreshAllViews();
+        },
+        (error) => {
+          console.error('Firestore 讀取錯誤:', error);
+          showToast('讀取雲端日記失敗，請檢查 Firestore 安全規則', 'error');
+        }
+      );
+    }
+
+    // Google 登入與登出
+    window.handleGoogleLogin = async function () {
+      if (!isFirebaseConfigured) {
+        openSetupModal();
+        showToast('請先依照說明填入您的 Firebase Config 喔！', 'info');
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        showToast('歡迎回來！雲端日記已同步 ✨', 'success');
+      } catch (error) {
+        console.error('Google 登入錯誤:', error);
+        showToast('登入未完成或被取消', 'error');
+      }
+    };
+
+    window.handleLogout = async function () {
+      if (!auth) return;
+      try {
+        await signOut(auth);
+        showToast('已安全登出帳號 👋', 'info');
+      } catch (error) {
+        console.error('登出錯誤:', error);
+      }
+    };
+
+    // 更新右上角登入狀態 UI
+    function updateAuthUI() {
+      const container = document.getElementById('authContainer');
+      if (currentUser) {
+        const photoURL = currentUser.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName || 'User')}&background=10B981&color=fff`;
+        container.innerHTML = `
+          <div class="flex items-center gap-2 bg-white pl-1.5 pr-2.5 py-1 rounded-2xl border border-slate-200 shadow-sm">
+            <img src="${photoURL}" alt="Avatar" class="w-7 h-7 rounded-xl object-cover" onerror="this.src='https://placehold.co/40x40/10B981/FFFFFF?text=U'">
+            <span class="text-xs font-bold text-slate-700 hidden sm:inline max-w-[90px] truncate">${escapeHtml(currentUser.displayName || '日記旅人')}</span>
+            <button onclick="handleLogout()" title="登出" class="ml-1 text-slate-400 hover:text-rose-500 transition-colors text-xs px-1.5 py-1 rounded-lg hover:bg-rose-50">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <button id="loginBtn" onclick="handleGoogleLogin()" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm transition-all flex items-center gap-2 text-xs sm:text-sm font-bold">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-4 h-4" onerror="this.style.display='none'">
+            <span>Google 登入</span>
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 🔄 視圖切換與渲染邏輯
+    // =========================================================================
+    window.switchView = function (viewName) {
+      currentView = viewName;
+      const calSec = document.getElementById('calendarView');
+      const listSec = document.getElementById('listView');
+
+      // 桌機按鈕樣式
+      const dCal = document.getElementById('desktopTabCalendar');
+      const dList = document.getElementById('desktopTabList');
+      // 手機按鈕樣式
+      const mCal = document.getElementById('mobileTabCalendar');
+      const mList = document.getElementById('mobileTabList');
+
+      if (viewName === 'calendar') {
+        calSec.classList.remove('hidden');
+        listSec.classList.add('hidden');
+
+        dCal.className = 'view-tab-btn px-4 py-1.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-white text-mint-600 shadow-sm';
+        dList.className = 'view-tab-btn px-4 py-1.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-500 hover:text-slate-700';
+
+        mCal.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-mint-600 font-bold text-xs';
+        mList.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-slate-400 font-bold text-xs';
+      } else {
+        calSec.classList.add('hidden');
+        listSec.classList.remove('hidden');
+
+        dList.className = 'view-tab-btn px-4 py-1.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all bg-white text-mint-600 shadow-sm';
+        dCal.className = 'view-tab-btn px-4 py-1.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all text-slate-500 hover:text-slate-700';
+
+        mList.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-mint-600 font-bold text-xs';
+        mCal.className = 'flex flex-col items-center gap-0.5 px-4 py-1 rounded-2xl text-slate-400 font-bold text-xs';
+      }
+      refreshAllViews();
+    };
+
+    function refreshAllViews() {
+      renderCalendarView();
+      renderListView();
+    }
+
+    // ==================== 渲染月曆視圖 ====================
+    window.changeMonth = function (delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      } else if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendarView();
+    };
+
+    window.goToToday = function () {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth();
+      renderCalendarView();
+    };
+
+    function renderCalendarView() {
+      const label = document.getElementById('currentMonthLabel');
+      label.textContent = `${currentYear}年 ${currentMonth + 1}月`;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 (週日) - 6 (週六)
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayStr = formatDateStr(new Date());
+
+      // 建立當月日期對應日記 Map (若同一天有多篇，取最新一篇預覽，並記錄篇數)
+      const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+      const dayMap = {};
+      let monthCount = 0;
+
+      diaries.forEach((item) => {
+        if (item.date && item.date.startsWith(monthPrefix)) {
+          monthCount++;
+          if (!dayMap[item.date]) {
+            dayMap[item.date] = [];
+          }
+          dayMap[item.date].push(item);
+        }
+      });
+
+      document.getElementById('monthDiaryCount').textContent = monthCount;
+
+      // 補齊月初空白格
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'h-16 sm:h-28 rounded-2xl bg-slate-50/40 border border-transparent';
+        grid.appendChild(emptyCell);
+      }
+
+      // 生成每一天格子
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${monthPrefix}-${String(day).padStart(2, '0')}`;
+        const isToday = dateStr === todayStr;
+        const dayEntries = dayMap[dateStr] || [];
+        const hasDiary = dayEntries.length > 0;
+        const primaryEntry = hasDiary ? dayEntries[0] : null;
+        const moodObj = primaryEntry ? (MOODS[primaryEntry.mood] || MOODS.happy) : null;
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.onclick = () => handleDateClick(dateStr, dayEntries);
+
+        let baseStyle = 'calendar-cell relative h-16 sm:h-28 p-1.5 sm:p-2.5 rounded-2xl border text-left flex flex-col justify-between overflow-hidden group ';
+        if (hasDiary) {
+          baseStyle += `${moodObj.cardBg} ${moodObj.borderClass} shadow-sm hover:shadow-md`;
+        } else {
+          baseStyle += 'bg-white hover:bg-mint-50/60 border-slate-100 hover:border-mint-200';
+        }
+
+        if (isToday) {
+          baseStyle += ' ring-2 ring-mint-500 ring-offset-1';
+        }
+
+        cell.className = baseStyle;
+
+        // 日期數字列
+        let topHtml = `
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold ${isToday ? 'w-6 h-6 rounded-full bg-mint-500 text-white flex items-center justify-center' : 'text-slate-700'}">
+              ${day}
+            </span>
+            ${hasDiary
+              ? `<span class="text-base sm:text-xl leading-none">${moodObj.emoji}</span>`
+              : `<span class="opacity-0 group-hover:opacity-100 text-mint-500 text-xs transition-opacity"><i class="fa-solid fa-plus"></i></span>`
+            }
+          </div>
+        `;
+
+        // 日記標題預覽 (桌機版顯示文字，手機版顯示小圓點)
+        let bottomHtml = '';
+        if (hasDiary) {
+          bottomHtml = `
+            <div class="w-full mt-auto">
+              <!-- 手機版圓點指示 -->
+              <div class="flex sm:hidden items-center justify-center gap-1 mt-1">
+                <span class="w-2 h-2 rounded-full ${moodObj.dotClass}"></span>
+                ${dayEntries.length > 1 ? `<span class="text-[9px] font-bold text-slate-500">+${dayEntries.length - 1}</span>` : ''}
+              </div>
+              <!-- 桌機版標題預覽 -->
+              <div class="hidden sm:block">
+                <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(primaryEntry.title)}</p>
+                ${dayEntries.length > 1
+                  ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-white/80 text-slate-500">還有 ${dayEntries.length - 1} 篇</span>`
+                  : `<span class="inline-block mt-0.5 text-[10px] font-medium ${moodObj.textClass}">${moodObj.label}</span>`
+                }
+              </div>
+            </div>
+          `;
+        }
+
+        cell.innerHTML = topHtml + bottomHtml;
+        grid.appendChild(cell);
+      }
+    }
+
+    // 點選月曆日期格
+    function handleDateClick(dateStr, entries) {
+      if (entries.length > 0) {
+        // 若當天有日記，開啟檢視器顯示第一篇（若有多篇可切換至清單或直接檢視）
+        openViewerModal(entries[0]);
+      } else {
+        // 若當天尚無日記，直接開啟新增表單並自動帶入該日期
+        openEditorModal(null, dateStr);
+      }
+    }
+
+    // ==================== 渲染清單視圖 ====================
+    function renderMoodFilterBar() {
+      const bar = document.getElementById('moodFilterBar');
+      let html = `
+        <button onclick="setMoodFilter('all')" class="mood-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap ${
+          selectedMoodFilter === 'all'
+            ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+        }">
+          🌈 全部心情
+        </button>
+      `;
+
+      Object.values(MOODS).forEach((m) => {
+        const isActive = selectedMoodFilter === m.id;
+        html += `
+          <button onclick="setMoodFilter('${m.id}')" class="mood-filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap flex items-center gap-1 ${
+            isActive
+              ? `${m.bgClass} ${m.textClass} ${m.borderClass} ring-2 ring-offset-1 ring-slate-300 shadow-sm`
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+          }">
+            <span>${m.emoji}</span>
+            <span>${m.label}</span>
+          </button>
+        `;
+      });
+
+      bar.innerHTML = html;
+    }
+
+    window.setMoodFilter = function (moodId) {
+      selectedMoodFilter = moodId;
+      renderMoodFilterBar();
+      renderListView();
+    };
+
+    window.resetFilters = function () {
+      document.getElementById('searchInput').value = '';
+      selectedMoodFilter = 'all';
+      renderMoodFilterBar();
+      renderListView();
+    };
+
+    window.renderListView = function () {
+      const container = document.getElementById('diaryListContainer');
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      // 依日期新到舊排序
+      const sorted = [...diaries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      // 過濾心情與關鍵字
+      const filtered = sorted.filter((item) => {
+        const matchMood = selectedMoodFilter === 'all' || item.mood === selectedMoodFilter;
+        const matchKeyword =
+          !keyword ||
+          (item.title && item.title.toLowerCase().includes(keyword)) ||
+          (item.content && item.content.toLowerCase().includes(keyword));
+        return matchMood && matchKeyword;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full glass-card rounded-3xl p-10 text-center space-y-3">
+            <div class="text-5xl">🍃</div>
+            <h3 class="font-display font-bold text-lg text-slate-700">找不到符合條件的日記</h3>
+            <p class="text-sm text-slate-400">試試看調整搜尋關鍵字，或是現在就寫下一篇新日記吧！</p>
+            <button onclick="openEditorModal()" class="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-bold text-sm shadow-sm transition-all">
+              <i class="fa-solid fa-pen-nib"></i> 寫第一篇日記
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const moodObj = MOODS[item.mood] || MOODS.happy;
+          const weekday = getWeekdayStr(item.date);
+          return `
+            <article onclick='openViewerModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="glass-card rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all cursor-pointer flex flex-col justify-between border-2 border-white hover:border-mint-200">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600">
+                      ${escapeHtml(item.date)} · ${weekday}
+                    </span>
+                  </div>
+                  <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${moodObj.bgClass} ${moodObj.textClass}">
+                    <span>${moodObj.emoji}</span>
+                    <span>${moodObj.label}</span>
+                  </span>
+                </div>
+
+                <h3 class="font-display font-bold text-lg text-slate-800 mb-2 line-clamp-1">
+                  ${escapeHtml(item.title)}
+                </h3>
+
+                <p class="text-sm text-slate-500 line-clamp-3 leading-relaxed whitespace-pre-line">
+                  ${escapeHtml(item.content)}
+                </p>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                <span>點擊閱讀完整內容</span>
+                <span class="text-mint-600 font-bold">閱讀 →</span>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    };
+
+    // =========================================================================
+    // ✍️ 日記 CRUD 操作與彈窗控制
+    // =========================================================================
+    function renderMoodSelector(selectedId = 'happy') {
+      const grid = document.getElementById('moodSelectorGrid');
+      document.getElementById('selectedMoodInput').value = selectedId;
+
+      grid.innerHTML = Object.values(MOODS)
+        .map((m) => {
+          const isSelected = m.id === selectedId;
+          return `
+            <button
+              type="button"
+              onclick="selectEditorMood('${m.id}')"
+              class="p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${
+                isSelected
+                  ? `${m.bgClass} ${m.borderClass} scale-105 shadow-sm`
+                  : 'bg-slate-50 border-transparent hover:bg-slate-100'
+              }"
+            >
+              <span class="text-2xl">${m.emoji}</span>
+              <span class="text-xs font-bold ${isSelected ? m.textClass : 'text-slate-600'}">${m.label}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    window.selectEditorMood = function (moodId) {
+      renderMoodSelector(moodId);
+    };
+
+    // 開啟新增/編輯彈窗
+    window.openEditorModal = function (diaryToEdit = null, presetDate = null) {
+      closeViewerModal();
+      const modal = document.getElementById('editorModal');
+      const titleEl = document.getElementById('editorModalTitle');
+
+      if (diaryToEdit) {
+        titleEl.innerHTML = '<span>✏️</span> 編輯日記內容';
+        document.getElementById('editDiaryId').value = diaryToEdit.id;
+        document.getElementById('diaryDateInput').value = diaryToEdit.date;
+        document.getElementById('diaryTitleInput').value = diaryToEdit.title;
+        document.getElementById('diaryContentInput').value = diaryToEdit.content;
+        renderMoodSelector(diaryToEdit.mood || 'happy');
+      } else {
+        titleEl.innerHTML = '<span>✍️</span> 寫下今天的故事';
+        document.getElementById('editDiaryId').value = '';
+        document.getElementById('diaryDateInput').value = presetDate || formatDateStr(new Date());
+        document.getElementById('diaryTitleInput').value = '';
+        document.getElementById('diaryContentInput').value = '';
+        renderMoodSelector('happy');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeEditorModal = function () {
+      const modal = document.getElementById('editorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    // 儲存日記 (新增或更新)
+    window.handleSaveDiary = async function (event) {
+      event.preventDefault();
+
+      const id = document.getElementById('editDiaryId').value;
+      const date = document.getElementById('diaryDateInput').value;
+      const mood = document.getElementById('selectedMoodInput').value;
+      const title = document.getElementById('diaryTitleInput').value.trim();
+      const content = document.getElementById('diaryContentInput').value.trim();
+
+      if (!date || !title || !content) return;
+
+      const saveBtn = document.getElementById('saveDiaryBtn');
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 儲存中...';
+
+      try {
+        if (isFirebaseConfigured && currentUser && db) {
+          // 寫入 Firestore 雲端資料庫
+          if (id) {
+            const docRef = doc(db, 'users', currentUser.uid, 'diaries', id);
+            await updateDoc(docRef, {
+              date,
+              mood,
+              title,
+              content,
+              updatedAt: serverTimestamp()
+            });
+            showToast('日記已更新並同步至雲端 ✨', 'success');
+          } else {
+            const colRef = collection(db, 'users', currentUser.uid, 'diaries');
+            await addDoc(colRef, {
+              date,
+              mood,
+              title,
+              content,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            showToast('新日記已儲存至雲端 🌱', 'success');
+          }
+        } else {
+          // 本地預覽展示模式 (In-Memory)
+          if (id) {
+            const idx = diaries.findIndex((d) => d.id === id);
+            if (idx !== -1) {
+              diaries[idx] = { ...diaries[idx], date, mood, title, content };
+            }
+            showToast('日記已更新（預覽模式）✨', 'success');
+          } else {
+            diaries.unshift({
+              id: 'local-' + Date.now(),
+              date,
+              mood,
+              title,
+              content
+            });
+            showToast('新日記已儲存（預覽模式）🌱', 'success');
+          }
+          refreshAllViews();
+        }
+
+        // 自動跳轉月曆到該日記所屬月份
+        const [y, m] = date.split('-').map(Number);
+        currentYear = y;
+        currentMonth = m - 1;
+        refreshAllViews();
+        closeEditorModal();
+      } catch (error) {
+        console.error('儲存日記失敗:', error);
+        showToast('儲存失敗，請稍後再試或檢查網路連線', 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fa-solid fa-check"></i> 儲存日記';
+      }
+    };
+
+    // 開啟檢視彈窗
+    window.openViewerModal = function (diary) {
+      const modal = document.getElementById('viewerModal');
+      const moodObj = MOODS[diary.mood] || MOODS.happy;
+
+      document.getElementById('viewerHeaderBg').className = `px-6 py-5 ${moodObj.bgClass} border-b ${moodObj.borderClass} flex items-center justify-between`;
+      document.getElementById('viewerMoodEmoji').textContent = moodObj.emoji;
+      document.getElementById('viewerDate').textContent = diary.date;
+      document.getElementById('viewerWeekday').textContent = getWeekdayStr(diary.date);
+
+      const moodLabelEl = document.getElementById('viewerMoodLabel');
+      moodLabelEl.textContent = moodObj.label;
+      moodLabelEl.className = `inline-block mt-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/90 ${moodObj.textClass}`;
+
+      document.getElementById('viewerTitle').textContent = diary.title;
+      document.getElementById('viewerContent').textContent = diary.content;
+
+      document.getElementById('viewerEditBtn').onclick = () => openEditorModal(diary);
+      document.getElementById('viewerDeleteBtn').onclick = () => promptDeleteDiary(diary.id);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeViewerModal = function () {
+      const modal = document.getElementById('viewerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    // 刪除日記確認流程
+    function promptDeleteDiary(diaryId) {
+      const modal = document.getElementById('confirmDeleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('confirmDeleteBtn').onclick = async () => {
+        await executeDeleteDiary(diaryId);
+        closeConfirmDelete();
+        closeViewerModal();
+      };
+    }
+
+    window.closeConfirmDelete = function () {
+      const modal = document.getElementById('confirmDeleteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    async function executeDeleteDiary(diaryId) {
+      try {
+        if (isFirebaseConfigured && currentUser && db) {
+          await deleteDoc(doc(db, 'users', currentUser.uid, 'diaries', diaryId));
+          showToast('日記已從雲端刪除 🗑️', 'info');
+        } else {
+          diaries = diaries.filter((d) => d.id !== diaryId);
+          refreshAllViews();
+          showToast('日記已刪除（預覽模式）🗑️', 'info');
+        }
+      } catch (error) {
+        console.error('刪除失敗:', error);
+        showToast('刪除失敗，請稍後再試', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 🛠️ 設定彈窗與工具函式
+    // =========================================================================
+    window.openSetupModal = function () {
+      const modal = document.getElementById('setupModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeSetupModal = function () {
+      const modal = document.getElementById('setupModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.copyFirestoreRules = function () {
+      const code = document.getElementById('firestoreRulesCode').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('已複製 Firestore 安全規則 📋', 'success');
+    };
+
+    // Toast 提示通知
+    window.showToast = function (message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-500 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+
+      toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 animate-pop pointer-events-auto`;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3000);
+    };
+
+    // 防 XSS 跳脫字元
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
