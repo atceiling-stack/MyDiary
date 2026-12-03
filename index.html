@@ -614,16 +614,29 @@
     // 🔧 [公開部署設定區] 若您要公開放在 GitHub Pages 供所有訪客共用同一個 Firebase 專案，
     // 請將您的 Firebase 設定物件填入此處（記得包含 databaseURL）：
     // =========================================================================
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      databaseURL: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
-    };
+    //const DEFAULT_FIREBASE_CONFIG = {
+    //  apiKey: "",
+    //  authDomain: "",
+    //  databaseURL: "",
+    //  projectId: "",
+    //  storageBucket: "",
+    //  messagingSenderId: "",
+    //  appId: ""
+    //};
 
+
+    const DEFAULT_FIREBASE_CONFIG = {
+	  apiKey: "AIzaSyBocFxPzjLDiKmli11ClMzZjKBfjb_w8_4",
+	  authDomain: "mydiary-cbd30.firebaseapp.com",
+      databaseURL: "https://mydiary-cbd30-default-rtdb.firebaseio.com/",
+	  projectId: "mydiary-cbd30",
+	  storageBucket: "mydiary-cbd30.firebasestorage.app",
+	  messagingSenderId: "1041978220873",
+	  appId: "1:1041978220873:web:fb17e067936fee8a5cba98",
+	  measurementId: "G-5BGZPXPFKB"
+    };
+	
+	
     // LocalStorage 鍵值常數
     const STORAGE_KEYS = {
       CUSTOM_CONFIG: 'little_days_firebase_config_v1',
