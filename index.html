@@ -307,10 +307,12 @@
         </button>
       </div>
 
-      <!-- 標題與內文 -->
+      <!-- 標題、內文與照片相簿 -->
       <div class="p-6 space-y-4 max-h-[62vh] overflow-y-auto">
         <h3 id="readerTitleText" class="font-display font-bold text-xl text-charcoal leading-snug break-words"></h3>
         <div id="readerContentText" class="text-slate-600 text-sm sm:text-base leading-relaxed whitespace-pre-line break-words bg-suncream p-4 rounded-2xl border border-sunflower-100"></div>
+        <!-- 附加照片展示區 -->
+        <div id="readerImagesContainer" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
         <div id="readerMetaText" class="text-[11px] text-slate-400 text-right"></div>
       </div>
 
@@ -392,12 +394,39 @@
           <textarea
             id="editorContentInput"
             required
-            rows="6"
+            rows="5"
             maxlength="10000"
             oninput="handleEditorInput()"
             placeholder="寫下今天發生的趣事、感謝的人或任何想留住的瞬間..."
             class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-mint-500 focus:ring-4 focus:ring-mint-100 outline-none text-sm leading-relaxed resize-none text-charcoal"
           ></textarea>
+        </div>
+
+        <!-- 📷 Google Drive (MyDiary 目錄) 圖片上傳區塊 -->
+        <div class="p-4 rounded-2xl bg-mint-50/60 border border-mint-200/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-teal-800 flex items-center gap-1.5">
+                <i class="fa-brands fa-google-drive text-mint-600"></i> 附加照片（自動存入 Google Drive / MyDiary）
+              </span>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                登入 Google 帳號上傳照片時，系統會自動建立 <code class="bg-white px-1 rounded text-teal-700">MyDiary</code> 資料夾並同步儲存。
+              </p>
+            </div>
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white hover:bg-mint-100 text-mint-600 border border-mint-200 font-bold text-xs shadow-sm transition-colors shrink-0 flex items-center gap-1.5">
+              <i class="fa-solid fa-camera"></i> 選擇圖片
+              <input type="file" id="editorImageInput" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- 上傳進度指示 -->
+          <div id="imageUploadProgress" class="hidden text-xs font-bold text-coral-600 flex items-center gap-2 bg-white/80 px-3 py-2 rounded-xl">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span id="imageUploadProgressText">正在上傳至 Google Drive / MyDiary...</span>
+          </div>
+
+          <!-- 已上傳圖片預覽格 -->
+          <div id="editorImagePreviewGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
         </div>
 
         <!-- 草稿自動暫存提示 -->
@@ -482,12 +511,12 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 5：Firebase Realtime Database 連線與部署指南 ==================== -->
+  <!-- ==================== 彈窗 5：Firebase Realtime Database & Google Drive 部署指南 ==================== -->
   <div id="configModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/45 backdrop-blur-sm">
     <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden animate-pop flex flex-col max-h-[90vh]">
       <div class="px-6 py-4 bg-gradient-to-r from-sunflower-50 to-coral-50 border-b border-sunflower-100 flex items-center justify-between">
         <h3 class="font-display font-bold text-lg text-charcoal flex items-center gap-2">
-          <span>🔥</span> Firebase Realtime Database 連線與部署設定
+          <span>🔥</span> Firebase & Google Drive 連線部署設定
         </h3>
         <button onclick="closeConfigModal()" class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors">
           <i class="fa-solid fa-xmark"></i>
@@ -530,17 +559,7 @@
           </div>
         </div>
 
-        <!-- 區塊 2：公開部署給所有訪客共用說明 -->
-        <div class="space-y-2">
-          <h4 class="font-bold text-charcoal text-base flex items-center gap-2">
-            <span>🌍</span> 方式 B：公開部署於 GitHub Pages（供所有訪客共用）
-          </h4>
-          <p class="text-xs text-slate-600">
-            若您希望任何人打開您的 GitHub Pages 網址都能直接點「Google 登入」並各自擁有獨立雲端日記，請打開本 <code class="bg-slate-100 px-1.5 py-0.5 rounded">index.html</code> 原始碼，將您的設定填入頂部的 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-coral-600">DEFAULT_FIREBASE_CONFIG</code> 變數中。
-          </p>
-        </div>
-
-        <!-- 區塊 3：Realtime Database 安全規則一鍵複製 -->
+        <!-- 區塊 2：Realtime Database 安全規則一鍵複製（含 images 陣列驗證） -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-charcoal text-base flex items-center gap-2">
@@ -551,7 +570,7 @@
             </button>
           </div>
           <p class="text-xs text-slate-500">
-            請至 <strong>Firebase Console → Realtime Database → Rules</strong> 貼上並發布，確保每位使用者只能讀寫自己的 <code class="bg-slate-100 px-1 rounded">users/$uid/diaries</code>，且符合字數驗證規則：
+            請至 <strong>Firebase Console → Realtime Database → Rules</strong> 貼上並發布，支援日記文字與 <code class="bg-slate-100 px-1 rounded">images</code> 照片網址清單驗證：
           </p>
           <pre id="rtdbRulesBlock" class="bg-slate-800 text-emerald-300 p-4 rounded-2xl text-xs overflow-x-auto font-mono leading-relaxed">{
   "rules": {
@@ -561,7 +580,7 @@
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null && auth.uid === $uid",
           "$diaryId": {
-            ".validate": "newData.hasChildren(['title', 'content', 'date']) && newData.child('title').isString() && newData.child('title').val().length > 0 && newData.child('title').val().length <= 120 && newData.child('content').isString() && newData.child('content').val().length <= 10000 && newData.child('date').isString()"
+            ".validate": "newData.hasChildren(['title', 'content', 'date']) && newData.child('title').isString() && newData.child('title').val().length > 0 && newData.child('title').val().length <= 120 && newData.child('content').isString() && newData.child('content').val().length <= 10000 && newData.child('date').isString() && (!newData.hasChild('images') || newData.child('images').hasChildren())"
           }
         }
       }
@@ -570,13 +589,13 @@
 }</pre>
         </div>
 
-        <!-- 區塊 4：GitHub Pages 網域白名單提醒 -->
+        <!-- 區塊 3：GitHub Pages & Google Drive API 上線必做檢查 -->
         <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-          <div class="font-bold">⚠️ GitHub Pages 上線必做檢查：</div>
-          <ul class="list-disc pl-5 space-y-0.5">
-            <li>在 Firebase <strong>Authentication → Sign-in method</strong> 啟用 <strong>Google</strong> 登入。</li>
-            <li>在 <strong>Authentication → Settings → Authorized domains</strong> 新增您的網域（例如 <code class="bg-white px-1 rounded">帳號.github.io</code>）。</li>
-            <li>確認 <code class="bg-white px-1 rounded">firebaseConfig</code> 內已包含 <code class="bg-white px-1 rounded">databaseURL</code>。</li>
+          <div class="font-bold">⚠️ GitHub Pages 與 Google Drive 圖片上傳上線必做檢查：</div>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>在 Firebase <strong>Authentication → Sign-in method</strong> 啟用 <strong>Google</strong> 登入，並在 <strong>Authorized domains</strong> 新增您的網域（例如 <code class="bg-white px-1 rounded">帳號.github.io</code>）。</li>
+            <li>前往 <strong>Google Cloud Console</strong>（選擇與 Firebase 相同的專案）→ <strong>API 和服務 → 程式庫</strong>，搜尋並啟用 <strong>Google Drive API</strong>，登入時授權後即可自動建立 <code class="bg-white px-1 rounded">MyDiary</code> 目錄並儲存照片。</li>
+            <li>若 Google Cloud OAuth 同意畫面為「測試中」狀態，請記得在「測試使用者」加入您與親友的 Gmail 帳號。</li>
           </ul>
         </div>
       </div>
@@ -611,37 +630,26 @@
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     // =========================================================================
-    // 🔧 [公開部署設定區] 若您要公開放在 GitHub Pages 供所有訪客共用同一個 Firebase 專案，
-    // 請將您的 Firebase 設定物件填入此處（記得包含 databaseURL）：
+    // 🔧 [公開部署設定區] 您的 Firebase 設定物件（包含 databaseURL）：
     // =========================================================================
-    //const DEFAULT_FIREBASE_CONFIG = {
-    //  apiKey: "",
-    //  authDomain: "",
-    //  databaseURL: "",
-    //  projectId: "",
-    //  storageBucket: "",
-    //  messagingSenderId: "",
-    //  appId: ""
-    //};
-
-
     const DEFAULT_FIREBASE_CONFIG = {
-	  apiKey: "AIzaSyBocFxPzjLDiKmli11ClMzZjKBfjb_w8_4",
-	  authDomain: "mydiary-cbd30.firebaseapp.com",
+      apiKey: "AIzaSyBocFxPzjLDiKmli11ClMzZjKBfjb_w8_4",
+      authDomain: "mydiary-cbd30.firebaseapp.com",
       databaseURL: "https://mydiary-cbd30-default-rtdb.firebaseio.com/",
-	  projectId: "mydiary-cbd30",
-	  storageBucket: "mydiary-cbd30.firebasestorage.app",
-	  messagingSenderId: "1041978220873",
-	  appId: "1:1041978220873:web:fb17e067936fee8a5cba98",
-	  measurementId: "G-5BGZPXPFKB"
+      projectId: "mydiary-cbd30",
+      storageBucket: "mydiary-cbd30.firebasestorage.app",
+      messagingSenderId: "1041978220873",
+      appId: "1:1041978220873:web:fb17e067936fee8a5cba98",
+      measurementId: "G-5BGZPXPFKB"
     };
-	
-	
-    // LocalStorage 鍵值常數
+
+    // Storage 鍵值常數
     const STORAGE_KEYS = {
       CUSTOM_CONFIG: 'little_days_firebase_config_v1',
       LOCAL_DIARIES: 'little_days_local_diaries_v1',
-      EDITOR_DRAFT: 'little_days_editor_draft_v1'
+      EDITOR_DRAFT: 'little_days_editor_draft_v1',
+      DRIVE_TOKEN: 'little_days_google_drive_token_v1',
+      DRIVE_FOLDER_ID: 'little_days_mydiary_folder_id_v1'
     };
 
     // =========================================================================
@@ -727,10 +735,13 @@
     let auth = null;
     let rtdb = null;
     let currentUser = null;
+    let googleAccessToken = sessionStorage.getItem(STORAGE_KEYS.DRIVE_TOKEN) || '';
     let unsubscribeRtdb = null;
     let isFirebaseReady = false;
 
     let diaries = [];
+    let currentEditorImages = []; // 目前編輯中的圖片網址陣列
+    let isUploadingImages = false;
     let viewYear = new Date().getFullYear();
     let viewMonth = new Date().getMonth(); // 0 - 11
     let filterDate = null; // 'YYYY-MM-DD' 或 null
@@ -759,7 +770,6 @@
       return `diary_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     }
 
-    // 取得目前有效的 Firebase 設定（優先讀取瀏覽器自訂設定，其次讀取原始碼 DEFAULT_FIREBASE_CONFIG）
     function resolveFirebaseConfig() {
       try {
         const savedRaw = localStorage.getItem(STORAGE_KEYS.CUSTOM_CONFIG);
@@ -799,7 +809,6 @@
 
     async function connectFirebase(config) {
       try {
-        // 若已有舊的 Firebase App 實例先安全移除
         const existingApps = getApps();
         for (const oldApp of existingApps) {
           await deleteApp(oldApp);
@@ -836,7 +845,6 @@
       }
     }
 
-    // 監聽 Realtime Database: users/{uid}/diaries
     function subscribeRealtimeDiaries(uid) {
       if (unsubscribeRtdb) unsubscribeRtdb();
 
@@ -852,6 +860,7 @@
               mood: item.mood || 'happy',
               title: item.title || '無標題日記',
               content: item.content || '',
+              images: Array.isArray(item.images) ? item.images : [],
               updatedAt: item.updatedAt || item.createdAt || Date.now()
             }));
           } else {
@@ -870,7 +879,6 @@
       );
     }
 
-    // 離線本機儲存模式（未設定 Firebase 時自動啟用，資料存於 localStorage）
     function enterLocalOfflineMode() {
       isFirebaseReady = false;
       currentUser = null;
@@ -883,7 +891,6 @@
         if (stored) {
           diaries = JSON.parse(stored);
         } else {
-          // 首次開啟提供溫馨範例引導
           const today = new Date();
           const d0 = toDateStr(today);
           const d1 = toDateStr(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2));
@@ -895,7 +902,8 @@
               date: d0,
               mood: 'blessed',
               title: '歡迎來到小日子手札！☀️',
-              content: '這是您的個人清新日記空間。目前處於「本機儲存模式」，您寫下的每篇日記都會安全保存在此瀏覽器中。\n\n若想開啟手機與電腦跨裝置雲端同步，只要點擊右上角的「雲端設定」，貼上您的 Firebase Realtime Database 設定並登入 Google 帳號即可立即升級！',
+              content: '這是您的個人清新日記空間。登入 Google 帳號後，除了跨裝置即時同步文字，編輯日記時還能直接上傳照片至 Google Drive 的 MyDiary 資料夾喔！',
+              images: [],
               updatedAt: Date.now()
             },
             {
@@ -904,6 +912,7 @@
               mood: 'fulfilled',
               title: '點點左側月曆，回顧每一天的心情軌跡',
               content: '月曆上的每個小圓點與表情符號，都代表那天留下的故事。點擊任一日期可以篩選當天的日記，或是直接為空白的日子補寫一篇回憶 ✨',
+              images: [],
               updatedAt: Date.now() - 86400000
             },
             {
@@ -912,6 +921,7 @@
               mood: 'calm',
               title: '別忘了善用 JSON 備份還原功能 📦',
               content: '點擊右上角「備份還原」，隨時都能將所有日記下載成 JSON 檔案珍藏，就算更換電腦或瀏覽器也能一鍵完整匯入！',
+              images: [],
               updatedAt: Date.now() - 172800000
             }
           ];
@@ -933,8 +943,15 @@
     }
 
     // =========================================================================
-    // 🔐 Google 登入與登出控制
+    // 🔐 Google 登入（含 Google Drive 檔案授權 Scope）與登出控制
     // =========================================================================
+    function createGoogleDriveProvider() {
+      const provider = new GoogleAuthProvider();
+      // 申請 drive.file 權限：僅允許建立與存取本應用程式建立的 MyDiary 目錄與圖片
+      provider.addScope('https://www.googleapis.com/auth/drive.file');
+      return provider;
+    }
+
     window.triggerGoogleSignIn = async function () {
       if (!isFirebaseReady || !auth) {
         openConfigModal();
@@ -943,9 +960,14 @@
       }
 
       try {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-        showToast('Google 登入成功！雲端日記已同步 ✨', 'success');
+        const provider = createGoogleDriveProvider();
+        const result = await signInWithPopup(auth, provider);
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        if (credential && credential.accessToken) {
+          googleAccessToken = credential.accessToken;
+          sessionStorage.setItem(STORAGE_KEYS.DRIVE_TOKEN, googleAccessToken);
+        }
+        showToast('Google 登入成功！雲端日記與 MyDiary 相簿已連線 ✨', 'success');
       } catch (error) {
         console.error('Google 登入失敗:', error);
         if (error.code === 'auth/unauthorized-domain') {
@@ -959,10 +981,28 @@
       }
     };
 
+    // 若頁面重新整理導致 OAuth Access Token 失效，上傳圖片時自動重新取得 Token
+    async function acquireValidDriveToken() {
+      if (googleAccessToken) return googleAccessToken;
+      if (!auth) throw new Error('尚未連線 Firebase Auth');
+      const provider = createGoogleDriveProvider();
+      const result = await signInWithPopup(auth, provider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      if (credential && credential.accessToken) {
+        googleAccessToken = credential.accessToken;
+        sessionStorage.setItem(STORAGE_KEYS.DRIVE_TOKEN, googleAccessToken);
+        return googleAccessToken;
+      }
+      throw new Error('無法取得 Google Drive 授權憑證');
+    }
+
     window.triggerSignOut = async function () {
       if (!auth) return;
       try {
         await signOut(auth);
+        googleAccessToken = '';
+        sessionStorage.removeItem(STORAGE_KEYS.DRIVE_TOKEN);
+        sessionStorage.removeItem(STORAGE_KEYS.DRIVE_FOLDER_ID);
         showToast('已登出 Google 帳號 👋', 'info');
       } catch (error) {
         showToast('登出時發生錯誤', 'error');
@@ -970,12 +1010,254 @@
     };
 
     // =========================================================================
-    // 🎨 狀態徽章、導覽列帳號與提示橫幅渲染（安全 DOM 操作防 XSS）
+    // ☁️ Google Drive `MyDiary` 目錄管理與圖片壓縮上傳
+    // =========================================================================
+    async function ensureMyDiaryFolder(token) {
+      const cachedFolderId = sessionStorage.getItem(STORAGE_KEYS.DRIVE_FOLDER_ID);
+      if (cachedFolderId) {
+        const verifyRes = await fetch(`https://www.googleapis.com/drive/v3/files/${cachedFolderId}?fields=id,trashed`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (verifyRes.ok) {
+          const info = await verifyRes.json();
+          if (!info.trashed) return cachedFolderId;
+        }
+      }
+
+      // 搜尋根目錄下是否已存在 MyDiary 資料夾
+      const query = encodeURIComponent("name='MyDiary' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+      const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (searchRes.status === 401) {
+        const err = new Error('TOKEN_EXPIRED');
+        throw err;
+      }
+      if (!searchRes.ok) {
+        const errBody = await searchRes.text();
+        console.error('Drive 搜尋目錄失敗:', errBody);
+        throw new Error('無法存取 Google Drive，請確認已在 Google Cloud Console 啟用 Google Drive API');
+      }
+
+      const searchData = await searchRes.json();
+      if (searchData.files && searchData.files.length > 0) {
+        const folderId = searchData.files[0].id;
+        sessionStorage.setItem(STORAGE_KEYS.DRIVE_FOLDER_ID, folderId);
+        return folderId;
+      }
+
+      // 若不存在則自動建立 MyDiary 資料夾
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: 'MyDiary',
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+
+      if (!createRes.ok) {
+        throw new Error('建立 MyDiary 資料夾失敗');
+      }
+
+      const createdFolder = await createRes.json();
+      sessionStorage.setItem(STORAGE_KEYS.DRIVE_FOLDER_ID, createdFolder.id);
+      return createdFolder.id;
+    }
+
+    function compressImageFile(file, maxDimension = 1600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => {
+                resolve({
+                  blob,
+                  dataUrl: canvas.toDataURL('image/jpeg', quality)
+                });
+              },
+              'image/jpeg',
+              quality
+            );
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadImageBlobToDrive(blob, fileName, folderId, token) {
+      const metadata = {
+        name: fileName,
+        parents: [folderId]
+      };
+
+      const formData = new FormData();
+      formData.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      formData.append('file', blob);
+
+      const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      });
+
+      if (uploadRes.status === 401) {
+        throw new Error('TOKEN_EXPIRED');
+      }
+      if (!uploadRes.ok) {
+        throw new Error('上傳圖片至 Google Drive 失敗');
+      }
+
+      const uploadedFile = await uploadRes.json();
+
+      // 設定 anyone / reader 權限，確保日記檢視器中的 <img> 標籤能穩定載入顯示
+      await fetch(`https://www.googleapis.com/drive/v3/files/${uploadedFile.id}/permissions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ role: 'reader', type: 'anyone' })
+      });
+
+      return `https://lh3.googleusercontent.com/d/${uploadedFile.id}`;
+    }
+
+    window.handleImageFilesSelected = async function (event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const progressBox = document.getElementById('imageUploadProgress');
+      const progressText = document.getElementById('imageUploadProgressText');
+      progressBox.classList.remove('hidden');
+      isUploadingImages = true;
+
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          progressText.textContent = `正在處理並上傳第 ${i + 1} / ${files.length} 張照片至 MyDiary...`;
+
+          if (isFirebaseReady && currentUser) {
+            let token = await acquireValidDriveToken();
+            const { blob } = await compressImageFile(file, 1600, 0.85);
+            const datePrefix = document.getElementById('editorDateInput').value || toDateStr(new Date());
+            const safeName = `${datePrefix}_${Date.now()}_${i + 1}.jpg`;
+
+            let folderId;
+            try {
+              folderId = await ensureMyDiaryFolder(token);
+            } catch (err) {
+              if (err.message === 'TOKEN_EXPIRED') {
+                googleAccessToken = '';
+                sessionStorage.removeItem(STORAGE_KEYS.DRIVE_TOKEN);
+                token = await acquireValidDriveToken();
+                folderId = await ensureMyDiaryFolder(token);
+              } else {
+                throw err;
+              }
+            }
+
+            let imageUrl;
+            try {
+              imageUrl = await uploadImageBlobToDrive(blob, safeName, folderId, token);
+            } catch (err) {
+              if (err.message === 'TOKEN_EXPIRED') {
+                googleAccessToken = '';
+                sessionStorage.removeItem(STORAGE_KEYS.DRIVE_TOKEN);
+                token = await acquireValidDriveToken();
+                imageUrl = await uploadImageBlobToDrive(blob, safeName, folderId, token);
+              } else {
+                throw err;
+              }
+            }
+
+            currentEditorImages.push(imageUrl);
+          } else {
+            // 本機模式自動壓縮為精簡 DataURL 暫存
+            const { dataUrl } = await compressImageFile(file, 800, 0.72);
+            currentEditorImages.push(dataUrl);
+          }
+
+          editorDirty = true;
+          renderEditorImagePreviews();
+        }
+
+        if (isFirebaseReady && currentUser) {
+          showToast(`已成功上傳 ${files.length} 張照片至 Google Drive / MyDiary 📸`, 'success');
+        } else {
+          showToast(`已加入 ${files.length} 張照片（本機暫存）📸`, 'info');
+        }
+      } catch (err) {
+        console.error('圖片上傳錯誤:', err);
+        showToast(err.message || '圖片上傳失敗，請確認已授權 Google Drive 權限', 'error');
+      } finally {
+        isUploadingImages = false;
+        progressBox.classList.add('hidden');
+        event.target.value = '';
+      }
+    };
+
+    function renderEditorImagePreviews() {
+      const grid = document.getElementById('editorImagePreviewGrid');
+      grid.innerHTML = '';
+
+      currentEditorImages.forEach((src, index) => {
+        const card = document.createElement('div');
+        card.className = 'relative aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm group';
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `日記附圖 ${index + 1}`;
+        img.className = 'w-full h-full object-cover';
+        img.loading = 'lazy';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.title = '移除此圖片';
+        removeBtn.className = 'absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs flex items-center justify-center shadow-md transition-transform active:scale-90';
+        removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        removeBtn.onclick = () => {
+          currentEditorImages.splice(index, 1);
+          editorDirty = true;
+          renderEditorImagePreviews();
+        };
+
+        card.append(img, removeBtn);
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 🎨 狀態徽章、導覽列帳號與提示橫幅渲染
     // =========================================================================
     function setBadgeState(mode) {
       const badge = document.getElementById('connectionBadge');
       if (mode === 'cloud') {
-        badge.textContent = '☁️ 雲端即時同步';
+        badge.textContent = '☁️ 雲端 + Drive 同步';
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-mint-100 text-teal-800 border border-mint-400/40 whitespace-nowrap';
       } else if (mode === 'unauthenticated') {
         badge.textContent = '🔒 等待 Google 登入';
@@ -1031,7 +1313,6 @@
       box.innerHTML = '';
 
       if (isFirebaseReady && !currentUser) {
-        // 已連線 Firebase 但尚未登入：顯示引導登入卡片
         const card = document.createElement('div');
         card.className = 'glass-panel rounded-3xl p-5 sm:p-6 border-2 border-coral-400/40 bg-gradient-to-r from-sunflower-50 via-white to-mint-50 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4';
         card.innerHTML = `
@@ -1041,7 +1322,7 @@
             </div>
             <div>
               <h2 class="font-display font-bold text-base sm:text-lg text-charcoal">已連線至 Firebase 雲端資料庫</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">請使用 Google 帳號登入，即可安全讀取與同步您專屬的加密空間日記。</p>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">請使用 Google 帳號登入，即可安全同步日記並將照片自動儲存至 Google Drive 的 <strong>MyDiary</strong> 目錄。</p>
             </div>
           </div>
           <button onclick="triggerGoogleSignIn()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-coral-500 to-sunflower-500 hover:from-coral-600 hover:to-sunflower-600 text-white font-bold text-sm shadow-md shadow-coral-500/20 transition-all whitespace-nowrap flex items-center gap-2">
@@ -1050,13 +1331,12 @@
         `;
         box.appendChild(card);
       } else if (!isFirebaseReady) {
-        // 本機模式提示橫幅
         const banner = document.createElement('div');
         banner.className = 'rounded-2xl bg-sunflower-50/90 border border-sunflower-400/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900';
         banner.innerHTML = `
           <div class="flex items-center gap-2">
             <span>💡</span>
-            <span>目前為<strong>本機瀏覽器儲存模式</strong>，資料僅存於此裝置。欲開啟跨裝置雲端同步，請設定 Firebase Realtime Database。</span>
+            <span>目前為<strong>本機瀏覽器儲存模式</strong>。欲開啟跨裝置雲端同步與 Google Drive 相簿備份，請設定 Firebase。</span>
           </div>
           <button onclick="openConfigModal()" class="font-bold text-mint-600 hover:text-mint-700 underline whitespace-nowrap">
             前往設定 →
@@ -1120,7 +1400,6 @@
       const todayStr = toDateStr(new Date());
       const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
 
-      // 建立每日日記對照表
       const entriesByDate = {};
       diaries.forEach((entry) => {
         if (entry.date && entry.date.startsWith(monthPrefix)) {
@@ -1129,14 +1408,12 @@
         }
       });
 
-      // 月初空白格
       for (let i = 0; i < firstWeekday; i++) {
         const blank = document.createElement('div');
         blank.className = 'h-12 sm:h-14 rounded-2xl bg-slate-50/50';
         grid.appendChild(blank);
       }
 
-      // 日期格子
       for (let d = 1; d <= totalDays; d++) {
         const dateStr = `${monthPrefix}-${String(d).padStart(2, '0')}`;
         const dayEntries = entriesByDate[dateStr] || [];
@@ -1144,12 +1421,12 @@
         const isToday = dateStr === todayStr;
         const isSelected = dateStr === filterDate;
         const primaryMood = hasEntry ? (MOOD_TYPES[dayEntries[0].mood] || MOOD_TYPES.happy) : null;
+        const hasPhoto = dayEntries.some((item) => Array.isArray(item.images) && item.images.length > 0);
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.onclick = () => {
           if (hasEntry) {
-            // 切換篩選該日，並於手機版自動切至清單檢視
             filterDate = (filterDate === dateStr) ? null : dateStr;
             updateDateFilterUI();
             renderAllViews();
@@ -1157,7 +1434,6 @@
               switchMobileTab('list');
             }
           } else {
-            // 空白日期直接開啟該日新增表單
             openEditorModal(null, dateStr);
           }
         };
@@ -1187,6 +1463,13 @@
           moodIndicator.className = 'text-xs sm:text-sm leading-none';
           moodIndicator.textContent = primaryMood.emoji;
           btn.appendChild(moodIndicator);
+
+          if (hasPhoto) {
+            const photoDot = document.createElement('span');
+            photoDot.className = `absolute top-1 left-1.5 w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-mint-500'}`;
+            photoDot.title = '包含照片';
+            btn.appendChild(photoDot);
+          }
 
           if (dayEntries.length > 1) {
             const countBadge = document.createElement('span');
@@ -1229,7 +1512,7 @@
     }
 
     // =========================================================================
-    // 📋 日記清單、篩選與閱讀渲染（嚴格使用 textContent 防 XSS）
+    // 📋 日記清單、篩選與閱讀渲染
     // =========================================================================
     function buildMoodFilterPills() {
       const container = document.getElementById('moodFilterPills');
@@ -1265,7 +1548,6 @@
       const listContainer = document.getElementById('diaryCardsList');
       listContainer.innerHTML = '';
 
-      // 若已連線 Firebase 且尚未登入，顯示提示空狀態
       if (isFirebaseReady && !currentUser) {
         const lockBox = document.createElement('div');
         lockBox.className = 'glass-panel rounded-3xl p-10 text-center space-y-3';
@@ -1329,12 +1611,12 @@
 
       filtered.forEach((entry) => {
         const moodObj = MOOD_TYPES[entry.mood] || MOOD_TYPES.happy;
+        const entryImages = Array.isArray(entry.images) ? entry.images : [];
 
         const card = document.createElement('article');
         card.className = 'glass-panel rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer border-2 border-white hover:border-mint-200';
         card.onclick = () => openReaderModal(entry);
 
-        // 頂部日期與心情膠囊
         const topRow = document.createElement('div');
         topRow.className = 'flex items-center justify-between gap-2 mb-2.5';
 
@@ -1342,23 +1624,51 @@
         dateBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600';
         dateBadge.textContent = `${entry.date} · ${getChineseWeekday(entry.date)}`;
 
+        const rightBadges = document.createElement('div');
+        rightBadges.className = 'flex items-center gap-1.5';
+
+        if (entryImages.length > 0) {
+          const photoTag = document.createElement('span');
+          photoTag.className = 'text-xs font-bold px-2 py-1 rounded-full bg-mint-50 text-mint-600 border border-mint-200/70';
+          photoTag.innerHTML = `<i class="fa-regular fa-image"></i> ${entryImages.length}`;
+          rightBadges.appendChild(photoTag);
+        }
+
         const moodBadge = document.createElement('span');
         moodBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${moodObj.pillBg} ${moodObj.pillText}`;
         moodBadge.textContent = `${moodObj.emoji} ${moodObj.label}`;
+        rightBadges.appendChild(moodBadge);
 
-        topRow.append(dateBadge, moodBadge);
+        topRow.append(dateBadge, rightBadges);
 
-        // 標題 (使用 textContent 確保 XSS 安全)
         const titleEl = document.createElement('h3');
         titleEl.className = 'font-display font-bold text-base sm:text-lg text-charcoal mb-1.5 line-clamp-1';
         titleEl.textContent = entry.title;
 
-        // 內文摘要
         const contentEl = document.createElement('p');
         contentEl.className = 'text-xs sm:text-sm text-slate-500 line-clamp-2 leading-relaxed whitespace-pre-line';
         contentEl.textContent = entry.content;
 
-        // 底部快速操作列
+        card.append(topRow, titleEl, contentEl);
+
+        // 若有附加照片，顯示縮圖預覽列（最多顯示 3 張）
+        if (entryImages.length > 0) {
+          const thumbRow = document.createElement('div');
+          thumbRow.className = 'mt-3 grid grid-cols-3 gap-2';
+          entryImages.slice(0, 3).forEach((imgUrl) => {
+            const thumbBox = document.createElement('div');
+            thumbBox.className = 'aspect-video rounded-xl overflow-hidden bg-slate-100 border border-slate-100';
+            const img = document.createElement('img');
+            img.src = imgUrl;
+            img.alt = '日記縮圖';
+            img.className = 'w-full h-full object-cover';
+            img.loading = 'lazy';
+            thumbBox.appendChild(img);
+            thumbRow.appendChild(thumbBox);
+          });
+          card.appendChild(thumbRow);
+        }
+
         const footerRow = document.createElement('div');
         footerRow.className = 'mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs';
 
@@ -1392,7 +1702,7 @@
         actionsDiv.append(editBtn, delBtn);
         footerRow.append(readMore, actionsDiv);
 
-        card.append(topRow, titleEl, contentEl, footerRow);
+        card.appendChild(footerRow);
         listContainer.appendChild(card);
       });
     };
@@ -1403,7 +1713,6 @@
       renderDiaryList();
     }
 
-    // 手機版視圖切換
     window.switchMobileTab = function (tab) {
       const calPanel = document.getElementById('calendarPanel');
       const listPanel = document.getElementById('listPanel');
@@ -1445,6 +1754,32 @@
 
       document.getElementById('readerTitleText').textContent = entry.title;
       document.getElementById('readerContentText').textContent = entry.content;
+
+      // 渲染附加照片
+      const imgsBox = document.getElementById('readerImagesContainer');
+      imgsBox.innerHTML = '';
+      const entryImages = Array.isArray(entry.images) ? entry.images : [];
+      if (entryImages.length > 0) {
+        imgsBox.classList.remove('hidden');
+        entryImages.forEach((url) => {
+          const link = document.createElement('a');
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'block aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-sm';
+
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = '日記照片';
+          img.className = 'w-full h-full object-cover hover:scale-105 transition-transform duration-300';
+          img.loading = 'lazy';
+
+          link.appendChild(img);
+          imgsBox.appendChild(link);
+        });
+      } else {
+        imgsBox.classList.add('hidden');
+      }
 
       if (entry.updatedAt) {
         const dt = new Date(entry.updatedAt);
@@ -1523,7 +1858,6 @@
       editorDirty = true;
       updateCharCounters();
 
-      // 僅在新增模式下自動保存草稿至 localStorage
       const editId = document.getElementById('editorDiaryId').value;
       if (!editId) {
         const draft = {
@@ -1557,12 +1891,13 @@
         document.getElementById('editorDateInput').value = entryToEdit.date;
         document.getElementById('editorTitleInput').value = entryToEdit.title;
         document.getElementById('editorContentInput').value = entryToEdit.content;
+        currentEditorImages = Array.isArray(entryToEdit.images) ? [...entryToEdit.images] : [];
         buildEditorMoodGrid(entryToEdit.mood || 'happy');
       } else {
         heading.innerHTML = '<span>✍️</span> 寫下今天的小日子';
         document.getElementById('editorDiaryId').value = '';
+        currentEditorImages = [];
 
-        // 檢查是否有未送出的草稿
         let restoredDraft = null;
         try {
           const rawDraft = localStorage.getItem(STORAGE_KEYS.EDITOR_DRAFT);
@@ -1584,20 +1919,26 @@
         }
       }
 
+      renderEditorImagePreviews();
       updateCharCounters();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     };
 
     window.attemptCloseEditor = function () {
+      if (isUploadingImages) {
+        showToast('照片正在上傳至 Google Drive，請稍候片刻...', 'info');
+        return;
+      }
+
       const titleVal = document.getElementById('editorTitleInput').value.trim();
       const contentVal = document.getElementById('editorContentInput').value.trim();
 
-      if (editorDirty && (titleVal || contentVal)) {
+      if (editorDirty && (titleVal || contentVal || currentEditorImages.length > 0)) {
         openConfirmDialog({
           icon: '📝',
           title: '確定要關閉編輯器嗎？',
-          desc: '您還有尚未儲存的文字內容，確定要離開嗎？',
+          desc: '您還有尚未儲存的內容，確定要離開嗎？',
           confirmText: '確定離開',
           confirmClass: 'bg-charcoal hover:bg-slate-700',
           onConfirm: () => {
@@ -1614,11 +1955,17 @@
       modal.classList.add('hidden');
       modal.classList.remove('flex');
       editorDirty = false;
+      currentEditorImages = [];
     }
 
     // 儲存日記至 Realtime Database 或 LocalStorage
     window.handleSaveDiary = async function (e) {
       e.preventDefault();
+
+      if (isUploadingImages) {
+        showToast('照片仍在上傳中，請稍候完成後再儲存', 'info');
+        return;
+      }
 
       const existingId = document.getElementById('editorDiaryId').value;
       const date = document.getElementById('editorDateInput').value;
@@ -1642,23 +1989,26 @@
 
       const diaryId = existingId || generateDiaryId();
       const nowTs = Date.now();
+      const imagesToSave = [...currentEditorImages];
 
       try {
         if (isFirebaseReady && currentUser && rtdb) {
-          // 寫入 Firebase Realtime Database: users/{uid}/diaries/{diaryId}
           const diaryRef = ref(rtdb, `users/${currentUser.uid}/diaries/${diaryId}`);
-          await set(diaryRef, {
+          const payload = {
             date,
             mood,
             title,
             content,
             updatedAt: nowTs
-          });
+          };
+          if (imagesToSave.length > 0) {
+            payload.images = imagesToSave;
+          }
+          await set(diaryRef, payload);
           showToast(existingId ? '日記已更新並同步至雲端 ✨' : '新日記已儲存至雲端 ☀️', 'success');
         } else {
-          // 寫入本機 localStorage
           const idx = diaries.findIndex((d) => d.id === diaryId);
-          const payload = { id: diaryId, date, mood, title, content, updatedAt: nowTs };
+          const payload = { id: diaryId, date, mood, title, content, images: imagesToSave, updatedAt: nowTs };
           if (idx !== -1) {
             diaries[idx] = payload;
           } else {
@@ -1669,7 +2019,6 @@
           showToast(existingId ? '日記已更新（本機儲存）✨' : '新日記已儲存（本機儲存）☀️', 'success');
         }
 
-        // 清除新增草稿並同步月曆視角至該日記月份
         if (!existingId) {
           localStorage.removeItem(STORAGE_KEYS.EDITOR_DRAFT);
         }
@@ -1683,7 +2032,7 @@
       } catch (error) {
         console.error('儲存日記失敗:', error);
         if (error.code === 'PERMISSION_DENIED' || (error.message && error.message.includes('permission_denied'))) {
-          showToast('寫入被拒絕 (PERMISSION_DENIED)：請確認 Realtime Database 安全規則與欄位格式！', 'error');
+          showToast('寫入被拒絕 (PERMISSION_DENIED)：請確認已在雲端設定更新新版 Realtime Database 安全規則！', 'error');
         } else {
           showToast('儲存失敗，請檢查網路連線後重試', 'error');
         }
@@ -1780,7 +2129,7 @@
 
       const exportPayload = {
         app: '小日子手札 (Little Days Diary)',
-        version: '1.0.0',
+        version: '1.1.0',
         exportedAt: new Date().toISOString(),
         count: diaries.length,
         diaries: diaries
@@ -1831,17 +2180,20 @@
             const cleanContent = String(rawItem.content).slice(0, 10000);
             const cleanDate = String(rawItem.date).slice(0, 10);
             const cleanMood = MOOD_TYPES[rawItem.mood] ? rawItem.mood : 'happy';
+            const cleanImages = Array.isArray(rawItem.images) ? rawItem.images : [];
             const updatedAt = rawItem.updatedAt || Date.now();
 
             if (isFirebaseReady && currentUser && rtdb) {
               const targetRef = ref(rtdb, `users/${currentUser.uid}/diaries/${safeId}`);
-              await set(targetRef, {
+              const payload = {
                 date: cleanDate,
                 mood: cleanMood,
                 title: cleanTitle,
                 content: cleanContent,
                 updatedAt
-              });
+              };
+              if (cleanImages.length > 0) payload.images = cleanImages;
+              await set(targetRef, payload);
             } else {
               const idx = diaries.findIndex((d) => d.id === safeId);
               const entryObj = {
@@ -1850,6 +2202,7 @@
                 mood: cleanMood,
                 title: cleanTitle,
                 content: cleanContent,
+                images: cleanImages,
                 updatedAt
               };
               if (idx !== -1) diaries[idx] = entryObj;
@@ -1908,20 +2261,16 @@
       modal.classList.remove('flex');
     };
 
-    // 智慧解析使用者貼上的 JS 物件或 JSON 字串
     function parseFlexibleConfigInput(rawText) {
       let cleaned = rawText.trim();
-      // 若使用者直接複製整段 "const firebaseConfig = { ... };"
       const firstBrace = cleaned.indexOf('{');
       const lastBrace = cleaned.lastIndexOf('}');
       if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
         cleaned = cleaned.slice(firstBrace, lastBrace + 1);
       }
-      // 先嘗試標準 JSON.parse
       try {
         return JSON.parse(cleaned);
       } catch (e) {
-        // 嘗試將無雙引號的 JS Key 轉為標準 JSON Key
         const jsonified = cleaned
           .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
           .replace(/'/g, '"')
