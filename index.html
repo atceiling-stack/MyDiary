@@ -630,8 +630,12 @@
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     // =========================================================================
-    // 🔧 [公開部署設定區] 您的 Firebase 設定物件（包含 databaseURL）：
+    // 🔧 [公開部署與多程式識別設定區]
+    // 透過專屬 APP_ID 與命名空間隔離，避免與同網域（如 GitHub Pages）其他 Firebase 程式互相覆蓋
     // =========================================================================
+    const APP_ID = 'mydiary-cbd30';
+    const APP_NAMESPACE = 'little_days_diary_mydiary-cbd30';
+
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBocFxPzjLDiKmli11ClMzZjKBfjb_w8_4",
       authDomain: "mydiary-cbd30.firebaseapp.com",
@@ -643,13 +647,13 @@
       measurementId: "G-5BGZPXPFKB"
     };
 
-    // Storage 鍵值常數
+    // Storage 鍵值常數（綁定專屬 APP_ID，確保只讀取與套用日記程式的連線設定）
     const STORAGE_KEYS = {
-      CUSTOM_CONFIG: 'little_days_firebase_config_v1',
-      LOCAL_DIARIES: 'little_days_local_diaries_v1',
-      EDITOR_DRAFT: 'little_days_editor_draft_v1',
-      DRIVE_TOKEN: 'little_days_google_drive_token_v1',
-      DRIVE_FOLDER_ID: 'little_days_mydiary_folder_id_v1'
+      CUSTOM_CONFIG: `${APP_NAMESPACE}_firebase_config_v2`,
+      LOCAL_DIARIES: `${APP_NAMESPACE}_local_diaries_v1`,
+      EDITOR_DRAFT: `${APP_NAMESPACE}_editor_draft_v1`,
+      DRIVE_TOKEN: `${APP_NAMESPACE}_google_drive_token_v1`,
+      DRIVE_FOLDER_ID: `${APP_NAMESPACE}_mydiary_folder_id_v1`
     };
 
     // =========================================================================
@@ -770,13 +774,33 @@
       return `diary_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     }
 
+    function isDiaryFirebaseConfig(cfg) {
+      if (!cfg || !cfg.apiKey || !cfg.databaseURL) return false;
+      // 識別是否為日記程式所屬的 Firebase 專案 (mydiary-cbd30)
+      if (cfg.projectId && cfg.projectId !== APP_ID) return false;
+      if (cfg.databaseURL && !cfg.databaseURL.includes(APP_ID)) return false;
+      return true;
+    }
+
     function resolveFirebaseConfig() {
       try {
+        // 若舊版共用鍵值存在且屬於本日記專案，自動遷移至專屬命名空間；若為其他專案則忽略
+        const legacyRaw = localStorage.getItem('little_days_firebase_config_v1');
+        if (legacyRaw && !localStorage.getItem(STORAGE_KEYS.CUSTOM_CONFIG)) {
+          const legacyParsed = JSON.parse(legacyRaw);
+          if (isDiaryFirebaseConfig(legacyParsed)) {
+            localStorage.setItem(STORAGE_KEYS.CUSTOM_CONFIG, JSON.stringify(legacyParsed, null, 2));
+          }
+        }
+
         const savedRaw = localStorage.getItem(STORAGE_KEYS.CUSTOM_CONFIG);
         if (savedRaw) {
           const parsed = JSON.parse(savedRaw);
-          if (parsed && parsed.apiKey && parsed.databaseURL) {
+          if (isDiaryFirebaseConfig(parsed)) {
             return { config: parsed, source: 'custom' };
+          } else {
+            // 清除非日記專案的誤存設定，確保自動套用日記專屬連線
+            localStorage.removeItem(STORAGE_KEYS.CUSTOM_CONFIG);
           }
         }
       } catch (e) {
@@ -809,12 +833,15 @@
 
     async function connectFirebase(config) {
       try {
+        // 僅清理同名的日記 Firebase 實例，並使用專屬實例名稱初始化，避免與其他 Firebase 程式衝突
         const existingApps = getApps();
         for (const oldApp of existingApps) {
-          await deleteApp(oldApp);
+          if (oldApp.name === APP_NAMESPACE || oldApp.name === '[DEFAULT]') {
+            await deleteApp(oldApp);
+          }
         }
 
-        firebaseApp = initializeApp(config);
+        firebaseApp = initializeApp(config, APP_NAMESPACE);
         auth = getAuth(firebaseApp);
         rtdb = getDatabase(firebaseApp);
         isFirebaseReady = true;
@@ -2236,12 +2263,12 @@
       const textarea = document.getElementById('firebaseConfigTextarea');
 
       if (source === 'custom') {
-        statusBadge.textContent = '✅ 已套用瀏覽器自訂設定';
+        statusBadge.textContent = `✅ 已套用日記專屬設定 (${APP_ID})`;
         statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-mint-100 text-teal-800';
         const savedRaw = localStorage.getItem(STORAGE_KEYS.CUSTOM_CONFIG);
         if (savedRaw) textarea.value = savedRaw;
       } else if (source === 'default') {
-        statusBadge.textContent = '🌐 使用網站預設公開設定';
+        statusBadge.textContent = `🌐 已識別日記專案 (${APP_ID})`;
         statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sunflower-100 text-amber-800';
       } else {
         statusBadge.textContent = '尚未設定（本機模式）';
@@ -2292,7 +2319,12 @@
           showToast('設定內容缺少必要欄位：apiKey 或 databaseURL！', 'error');
           return;
         }
+        if (!isDiaryFirebaseConfig(parsed)) {
+          showToast(`此設定屬於其他專案（非日記專案 ${APP_ID}），為避免與其他程式衝突已攔截！`, 'error');
+          return;
+        }
 
+        parsed._appTag = APP_NAMESPACE;
         localStorage.setItem(STORAGE_KEYS.CUSTOM_CONFIG, JSON.stringify(parsed, null, 2));
         updateConfigModalStatus('custom');
         closeConfigModal();
@@ -2316,7 +2348,7 @@
       } else {
         enterLocalOfflineMode();
       }
-      showToast('已清除瀏覽器自訂 Firebase 設定', 'info');
+      showToast('已清除瀏覽器自訂設定，並自動套用日記專屬連線設定', 'info');
     };
 
     window.copyRealtimeRules = function () {
